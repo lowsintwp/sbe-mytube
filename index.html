@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MaTube — Ma vidéothèque</title>
+<style>
+  :root{
+    --bg:#0f0f17;
+    --bg-soft:#171722;
+    --card:#1c1c2a;
+    --card-hover:#24243a;
+    --border:#2a2a3d;
+    --txt:#f1f1f6;
+    --txt-dim:#a0a0b8;
+    --accent:#7c5cff;
+    --accent-2:#ff4d8d;
+    --accent-grad:linear-gradient(135deg,#7c5cff 0%,#ff4d8d 100%);
+    --shadow:0 8px 30px rgba(0,0,0,.45);
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Segoe UI',Roboto,system-ui,-apple-system,sans-serif;
+    background:radial-gradient(1200px 600px at 20% -10%,#1e1936 0%,transparent 60%),
+               radial-gradient(1000px 500px at 100% 0%,#2a1330 0%,transparent 55%),
+               var(--bg);
+    color:var(--txt);
+    min-height:100vh;
+    padding-bottom:60px;
+  }
+  /* ---------- HEADER ---------- */
+  header{
+    position:sticky;top:0;z-index:50;
+    backdrop-filter:blur(14px);
+    background:rgba(15,15,23,.82);
+    border-bottom:1px solid var(--border);
+    padding:14px 20px;
+  }
+  .header-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .logo{
+    font-size:24px;font-weight:800;letter-spacing:-.5px;
+    background:var(--accent-grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+    cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:8px;
+  }
+  .logo span.dot{width:11px;height:11px;border-radius:50%;background:var(--accent-2);display:inline-block;box-shadow:0 0 14px var(--accent-2)}
+  .search-wrap{flex:1;min-width:180px;position:relative}
+  .search-wrap input{
+    width:100%;padding:12px 16px 12px 44px;border-radius:30px;border:1px solid var(--border);
+    background:var(--bg-soft);color:var(--txt);font-size:15px;outline:none;transition:.2s;
+  }
+  .search-wrap input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,92,255,.18)}
+  .search-wrap svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);opacity:.6}
+  .btn{
+    border:none;cursor:pointer;font-weight:600;font-size:14px;border-radius:30px;
+    padding:11px 18px;color:#fff;background:var(--accent-grad);transition:.2s;white-space:nowrap;
+    display:inline-flex;align-items:center;gap:7px;
+  }
+  .btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(124,92,255,.4)}
+  .btn.ghost{background:var(--bg-soft);border:1px solid var(--border);color:var(--txt)}
+  .btn.ghost:hover{background:var(--card-hover);box-shadow:none}
+  .btn.danger{background:linear-gradient(135deg,#ff4d4d,#ff7d4d)}
+  /* ---------- TABS ---------- */
+  nav.tabs{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+  nav.tabs button{
+    background:transparent;border:none;color:var(--txt-dim);font-size:15px;font-weight:600;
+    padding:9px 16px;border-radius:10px;cursor:pointer;transition:.2s;
+  }
+  nav.tabs button:hover{color:var(--txt);background:var(--bg-soft)}
+  nav.tabs button.active{color:#fff;background:var(--accent-grad);box-shadow:0 4px 14px rgba(124,92,255,.35)}
+  /* ---------- CONTAINER ---------- */
+  main{max-width:1300px;margin:0 auto;padding:26px 20px}
+  .section-title{font-size:20px;font-weight:700;margin-bottom:4px}
+  .section-sub{color:var(--txt-dim);font-size:14px;margin-bottom:20px}
+  /* chips de filtre actifs */
+  .active-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .filter-chip{background:var(--accent-grad);color:#fff;padding:6px 12px;border-radius:20px;font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer}
+  .filter-chip .x{font-weight:800}
+  /* ---------- GRID VIDEOS ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:22px}
+  .card{
+    background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;
+    transition:.22s;cursor:pointer;display:flex;flex-direction:column;
+  }
+  .card:hover{transform:translateY(-4px);background:var(--card-hover);box-shadow:var(--shadow);border-color:#3a3a55}
+  .thumb{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:.3s}
+  .card:hover .thumb img{transform:scale(1.05)}
+  .thumb .ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#23233a,#2c2240);color:var(--txt-dim);font-size:13px;text-align:center;padding:10px}
+  .play-badge{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;transition:.2s;background:rgba(0,0,0,.35)}
+  .card:hover .play-badge{opacity:1}
+  .play-badge .circle{width:56px;height:56px;border-radius:50%;background:var(--accent-grad);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(0,0,0,.5)}
+  .card-body{padding:14px 15px 16px;flex:1;display:flex;flex-direction:column;gap:9px}
+  .card-title{font-size:15.5px;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tag-row{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{font-size:11.5px;padding:3px 9px;border-radius:20px;background:rgba(124,92,255,.15);color:#bcaaff;border:1px solid rgba(124,92,255,.3);cursor:pointer}
+  .tag.actor{background:rgba(255,77,141,.13);color:#ff9dc0;border-color:rgba(255,77,141,.3)}
+  .tag:hover{filter:brightness(1.25)}
+  .card-actions{display:flex;gap:8px;margin-top:auto;padding-top:4px}
+  .mini-btn{flex:1;font-size:12.5px;padding:7px;border-radius:9px;border:1px solid var(--border);background:var(--bg-soft);color:var(--txt-dim);cursor:pointer;transition:.18s}
+  .mini-btn:hover{color:#fff;background:var(--card-hover)}
+  .mini-btn.del:hover{background:rgba(255,77,77,.18);color:#ff8080;border-color:rgba(255,77,77,.4)}
+  /* ---------- EMPTY ---------- */
+  .empty{text-align:center;padding:70px 20px;color:var(--txt-dim)}
+  .empty .ico{font-size:54px;margin-bottom:14px}
+  /* ---------- PLAYLISTS ---------- */
+  .pl-group-title{font-size:17px;font-weight:700;margin:30px 0 14px;display:flex;align-items:center;gap:10px}
+  .pl-group-title .bar{width:5px;height:20px;border-radius:5px;background:var(--accent-grad)}
+  .pl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+  .pl-card{
+    background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;cursor:pointer;transition:.2s;position:relative;overflow:hidden;
+  }
+  .pl-card:hover{transform:translateY(-3px);background:var(--card-hover);box-shadow:var(--shadow)}
+  .pl-card::before{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:var(--accent-grad);opacity:.13}
+  .pl-card.actor::before{background:linear-gradient(135deg,#ff4d8d,#ff7d4d)}
+  .pl-name{font-size:16px;font-weight:700;margin-bottom:6px}
+  .pl-count{color:var(--txt-dim);font-size:13px}
+  .pl-thumbs{display:flex;gap:4px;margin-top:14px}
+  .pl-thumbs img{width:32px;height:32px;border-radius:7px;object-fit:cover;border:1px solid var(--border)}
+  /* ---------- ESCORTS ---------- */
+  .stars{font-size:16px;letter-spacing:2px;color:#3a3a55}
+  .stars .star.on{color:#ffc83d;text-shadow:0 0 8px rgba(255,200,61,.5)}
+  .esc-line{font-size:13px;color:var(--txt-dim);display:flex;gap:7px;align-items:flex-start;line-height:1.4}
+  .esc-ico{flex-shrink:0}
+  .esc-price{font-size:15px;font-weight:800;color:#7be38f;margin-top:2px}
+  .star-input{display:flex;gap:6px;font-size:30px;color:#3a3a55;cursor:pointer;user-select:none}
+  .star-input .star{transition:.15s}
+  .star-input .star:hover{transform:scale(1.15)}
+  .star-input .star.on{color:#ffc83d;text-shadow:0 0 10px rgba(255,200,61,.55)}
+  /* ---------- SITES ---------- */
+  .sites-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
+  .site-card{
+    background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px 18px;text-align:center;cursor:pointer;transition:.2s;position:relative;
+  }
+  .site-card:hover{transform:translateY(-3px);background:var(--card-hover);box-shadow:var(--shadow)}
+  .site-icon{width:54px;height:54px;border-radius:14px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff}
+  .site-name{font-weight:700;font-size:15px;margin-bottom:3px}
+  .site-url{color:var(--txt-dim);font-size:12px;word-break:break-all;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  .site-del{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;border:none;background:rgba(255,77,77,.15);color:#ff8080;cursor:pointer;font-weight:800;opacity:0;transition:.2s}
+  .site-card:hover .site-del{opacity:1}
+  /* ---------- MODAL ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:100;display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto}
+  .overlay.show{display:flex}
+  .modal{background:var(--bg-soft);border:1px solid var(--border);border-radius:20px;width:100%;max-width:520px;padding:26px;box-shadow:var(--shadow);animation:pop .25s ease}
+  @keyframes pop{from{transform:translateY(20px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+  .modal h2{font-size:20px;margin-bottom:18px;display:flex;align-items:center;gap:9px}
+  .field{margin-bottom:15px}
+  .field label{display:block;font-size:13px;color:var(--txt-dim);margin-bottom:6px;font-weight:600}
+  .field input{width:100%;padding:11px 14px;border-radius:11px;border:1px solid var(--border);background:var(--card);color:var(--txt);font-size:14.5px;outline:none;transition:.2s}
+  .field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,92,255,.16)}
+  .field .hint{font-size:11.5px;color:var(--txt-dim);margin-top:5px}
+  .existing-select{width:100%;margin-top:8px;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--txt-dim);font-size:13px;outline:none;cursor:pointer}
+  .existing-select:focus{border-color:var(--accent)}
+  .existing-select option{color:var(--txt);background:var(--bg-soft)}
+  .thumb-preview{width:100%;aspect-ratio:16/9;border-radius:11px;object-fit:cover;margin-top:10px;border:1px solid var(--border);display:none}
+  .modal-actions{display:flex;gap:10px;margin-top:22px}
+  .modal-actions .btn{flex:1;justify-content:center}
+  /* ---------- TOAST ---------- */
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--card);border:1px solid var(--border);color:var(--txt);padding:13px 22px;border-radius:30px;box-shadow:var(--shadow);z-index:200;opacity:0;transition:.3s;font-weight:600;font-size:14px}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  /* ---------- FAB ---------- */
+  .fab{position:fixed;bottom:24px;right:24px;z-index:40;width:60px;height:60px;border-radius:50%;border:none;background:var(--accent-grad);color:#fff;font-size:30px;cursor:pointer;box-shadow:0 8px 26px rgba(124,92,255,.5);transition:.2s;display:flex;align-items:center;justify-content:center}
+  .fab:hover{transform:scale(1.08) rotate(90deg)}
+  /* ---------- EDIT MODE ---------- */
+  #editToggle.on{background:var(--accent-grad);color:#fff;border-color:transparent}
+  .edit-banner{display:none;align-items:center;gap:10px;background:rgba(124,92,255,.12);border:1px solid rgba(124,92,255,.35);color:#bcaaff;padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:600;margin-bottom:18px}
+  body.edit .edit-banner{display:flex}
+  /* éléments d'édition cachés par défaut (mode lecture) */
+  .card-actions,.drag-handle,.site-del{display:none}
+  body.edit .card-actions{display:flex}
+  body.edit .site-del{display:block}
+  body.edit .card{cursor:default}
+  body.edit .drag-handle{display:flex}
+  .drag-handle{position:absolute;top:8px;left:8px;z-index:3;width:30px;height:30px;border-radius:8px;background:rgba(0,0,0,.55);align-items:center;justify-content:center;color:#fff;cursor:grab;font-size:15px;backdrop-filter:blur(3px)}
+  .drag-handle:active{cursor:grabbing}
+  body.edit .card.draggable{outline:1px dashed transparent}
+  .card.dragging{opacity:.4}
+  .card.drop-before{box-shadow:-4px 0 0 0 var(--accent)}
+  .card.drop-after{box-shadow:4px 0 0 0 var(--accent)}
+  /* responsive */
+  @media(max-width:600px){
+    header{padding:12px 14px}
+    main{padding:20px 14px}
+    .logo{font-size:20px}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+    .card-title{font-size:13.5px}
+    .card-actions{flex-direction:column}
+    nav.tabs{width:100%;overflow-x:auto;flex-wrap:nowrap}
+    nav.tabs button{flex-shrink:0}
+    .toolbar-extra{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-row">
+    <div class="logo" onclick="switchTab('videos')"><span class="dot"></span>MaTube</div>
+    <div class="search-wrap">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="search" type="text" placeholder="Rechercher par titre, tag ou acteur…" oninput="onSearch(this.value)">
+    </div>
+    <button class="btn ghost icon-btn" onclick="exportJSON()" title="Télécharger la sauvegarde JSON">⬇<span class="lbl"> Export</span></button>
+    <button class="btn ghost icon-btn" onclick="document.getElementById('importFile').click()" title="Importer une sauvegarde JSON">⬆<span class="lbl"> Import</span></button>
+    <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importJSON(event)">
+    <button class="btn ghost icon-btn" id="editToggle" onclick="toggleEditMode()" title="Activer / désactiver les modifications">🔒<span class="lbl"> Lecture</span></button>
+  </div>
+  <nav class="tabs">
+    <button id="tab-videos" class="active" onclick="switchTab('videos')">▶ Vidéos</button>
+    <button id="tab-playlists" onclick="switchTab('playlists')">☰ Playlists</button>
+    <button id="tab-escorts" onclick="switchTab('escorts')">💋 Escorts</button>
+    <button id="tab-sites" onclick="switchTab('sites')">★ Sites favoris</button>
+  </nav>
+</header>
+
+<main id="content"></main>
+
+<button class="fab" id="fab" onclick="onFab()" title="Ajouter">+</button>
+
+<!-- Modal Vidéo -->
+<div class="overlay" id="videoModal">
+  <div class="modal">
+    <h2 id="videoModalTitle">🎬 Ajouter une vidéo</h2>
+    <div class="field">
+      <label>Lien de la vidéo *</label>
+      <input id="v-url" type="text" placeholder="https://www.youtube.com/watch?v=…">
+      <div class="hint">L'URL ouverte dans un nouvel onglet au clic sur la miniature.</div>
+    </div>
+    <div class="field">
+      <label>Titre *</label>
+      <input id="v-title" type="text" placeholder="Titre de la vidéo">
+    </div>
+    <div class="field">
+      <label>Miniature (URL image)</label>
+      <input id="v-thumb" type="text" placeholder="https://… .jpg  (laisser vide = auto YouTube)" oninput="previewThumb()">
+      <img id="thumbPrev" class="thumb-preview" alt="">
+    </div>
+    <div class="field">
+      <label>Tags</label>
+      <input id="v-tags" type="text" placeholder="action, drôle, tutoriel  (séparés par des virgules)">
+      <select id="v-tags-existing" class="existing-select" onchange="addExisting('v-tags',this)">
+        <option value="">＋ Réutiliser un tag existant…</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Acteurs</label>
+      <input id="v-actors" type="text" placeholder="Jean Dupont, Marie Curie  (séparés par des virgules)">
+      <select id="v-actors-existing" class="existing-select" onchange="addExisting('v-actors',this)">
+        <option value="">＋ Réutiliser un acteur existant…</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal('videoModal')">Annuler</button>
+      <button class="btn" onclick="saveVideo()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Site -->
+<div class="overlay" id="siteModal">
+  <div class="modal">
+    <h2>★ Ajouter un site favori</h2>
+    <div class="field">
+      <label>Nom du site *</label>
+      <input id="s-name" type="text" placeholder="YouTube">
+    </div>
+    <div class="field">
+      <label>Adresse (URL) *</label>
+      <input id="s-url" type="text" placeholder="https://www.youtube.com">
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal('siteModal')">Annuler</button>
+      <button class="btn" onclick="saveSite()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Escort -->
+<div class="overlay" id="escortModal">
+  <div class="modal">
+    <h2 id="escModalTitle">💋 Ajouter une escort</h2>
+    <div class="field">
+      <label>Nom / pseudo *</label>
+      <input id="e-name" type="text" placeholder="Pseudo">
+    </div>
+    <div class="field">
+      <label>Lien vers sa page</label>
+      <input id="e-url" type="text" placeholder="https://…">
+    </div>
+    <div class="field">
+      <label>Photo (URL image)</label>
+      <input id="e-photo" type="text" placeholder="https://… .jpg" oninput="previewEscPhoto()">
+      <img id="escPhotoPrev" class="thumb-preview" alt="">
+    </div>
+    <div class="field">
+      <label>Note</label>
+      <div id="escStars" class="star-input">
+        <span class="star" onclick="setEscRating(1)">★</span>
+        <span class="star" onclick="setEscRating(2)">★</span>
+        <span class="star" onclick="setEscRating(3)">★</span>
+        <span class="star" onclick="setEscRating(4)">★</span>
+        <span class="star" onclick="setEscRating(5)">★</span>
+      </div>
+      <div class="hint">Clique une étoile pour noter (re-cliquer la même remet à zéro).</div>
+    </div>
+    <div class="field">
+      <label>Prestations</label>
+      <input id="e-services" type="text" placeholder="Ex : massage, GFE…">
+    </div>
+    <div class="field">
+      <label>Durée</label>
+      <input id="e-duration" type="text" placeholder="Ex : 1h, 30 min">
+    </div>
+    <div class="field">
+      <label>Prix payé</label>
+      <input id="e-price" type="text" placeholder="Ex : 150 €">
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal('escortModal')">Annuler</button>
+      <button class="btn" onclick="saveEscort()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =======================================================================
+   STOCKAGE — tout est sauvegardé automatiquement dans le navigateur
+   (localStorage) et rechargé à chaque ouverture. Export/Import = vrai JSON.
+   ======================================================================= */
+const STORAGE_KEY = 'matube_data_v1';
+
+const DEFAULT_DATA = {
+  videos: [],
+  escorts: [],
+  sites: [
+    { id: uid(), name: 'YouTube',     url: 'https://www.youtube.com' },
+    { id: uid(), name: 'Dailymotion', url: 'https://www.dailymotion.com' },
+    { id: uid(), name: 'Vimeo',       url: 'https://vimeo.com' },
+    { id: uid(), name: 'Twitch',      url: 'https://www.twitch.tv' }
+  ]
+};
+
+let data = load();
+let currentTab = 'videos';
+let searchQuery = '';
+let activeFilter = null;       // {type:'tag'|'actor', value:'...'}
+let editingVideoId = null;
+let editMode = false;          // mode lecture par défaut (sécurité)
+let dragSrcId = null;
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){ const d = JSON.parse(raw); return { videos:d.videos||[], escorts:d.escorts||[], sites:d.sites||DEFAULT_DATA.sites }; }
+  }catch(e){ console.warn('Lecture échouée', e); }
+  return JSON.parse(JSON.stringify(DEFAULT_DATA));
+}
+/* Sauvegarde AUTOMATIQUE à chaque changement */
+function save(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+/* =======================  HELPERS  ======================= */
+function parseList(str){
+  return (str||'').split(',').map(s=>s.trim()).filter(Boolean);
+}
+function ytId(url){
+  const m = (url||'').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/);
+  return m ? m[1] : null;
+}
+function autoThumb(url){
+  const id = ytId(url);
+  return id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : '';
+}
+function escapeHtml(s){
+  return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* =======================  NAVIGATION  ======================= */
+function switchTab(tab){
+  currentTab = tab;
+  ['videos','playlists','escorts','sites'].forEach(t=>{
+    document.getElementById('tab-'+t).classList.toggle('active', t===tab);
+  });
+  if(tab!=='videos'){ activeFilter=null; }
+  render();
+}
+function onSearch(v){
+  searchQuery = v.toLowerCase().trim();
+  if(currentTab==='videos'||currentTab==='escorts') render();
+  else switchTab('videos');
+}
+function onFab(){
+  if(currentTab==='sites') openSiteModal();
+  else if(currentTab==='escorts') openEscortModal();
+  else openVideoModal();
+}
+function toggleEditMode(){
+  editMode = !editMode;
+  document.body.classList.toggle('edit', editMode);
+  const btn=document.getElementById('editToggle');
+  btn.classList.toggle('on', editMode);
+  btn.textContent = editMode ? '🔓 Édition' : '🔒 Lecture';
+  document.getElementById('fab').style.display = editMode ? 'flex' : 'none';
+  toast(editMode ? '🔓 Mode édition activé' : '🔒 Mode lecture (modifications verrouillées)');
+}
+
+/* =======================  RENDER  ======================= */
+function render(){
+  const c = document.getElementById('content');
+  if(currentTab==='videos')   c.innerHTML = renderVideos();
+  if(currentTab==='playlists')c.innerHTML = renderPlaylists();
+  if(currentTab==='escorts')  c.innerHTML = renderEscorts();
+  if(currentTab==='sites')    c.innerHTML = renderSites();
+  document.getElementById('fab').textContent = '+';
+}
+
+function filteredVideos(){
+  return data.videos.filter(v=>{
+    if(activeFilter){
+      if(activeFilter.type==='tag'   && !(v.tags||[]).includes(activeFilter.value)) return false;
+      if(activeFilter.type==='actor' && !(v.actors||[]).includes(activeFilter.value)) return false;
+    }
+    if(searchQuery){
+      const hay = [v.title, ...(v.tags||[]), ...(v.actors||[])].join(' ').toLowerCase();
+      if(!hay.includes(searchQuery)) return false;
+    }
+    return true;
+  });
+}
+
+function renderVideos(){
+  const vids = filteredVideos();
+  let html = `<div class="section-title">Mes vidéos</div>
+              <div class="section-sub">${data.videos.length} vidéo(s) dans ta bibliothèque</div>`;
+
+  if(activeFilter){
+    html += `<div class="active-filters"><span class="filter-chip" onclick="clearFilter()">
+      ${activeFilter.type==='actor'?'🎭':'#'} ${escapeHtml(activeFilter.value)} <span class="x">✕</span></span></div>`;
+  }
+
+  if(vids.length===0){
+    html += `<div class="empty"><div class="ico">🎬</div>
+      <div style="font-size:18px;font-weight:600;color:var(--txt)">${data.videos.length===0?'Aucune vidéo pour l’instant':'Aucun résultat'}</div>
+      <div style="margin-top:6px">${data.videos.length===0?'Clique sur le bouton + pour ajouter ta première vidéo.':'Essaie un autre terme de recherche.'}</div></div>`;
+    return html;
+  }
+
+  html += '<div class="grid">';
+  vids.forEach(v=>{
+    const thumb = v.thumb || autoThumb(v.url);
+    const thumbHtml = thumb
+      ? `<img src="${escapeHtml(thumb)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:'Miniature indisponible'}))">`
+      : `<div class="ph">Pas de miniature</div>`;
+    const tags = (v.tags||[]).map(t=>`<span class="tag" onclick="event.stopPropagation();filterBy('tag','${escapeHtml(t)}')">#${escapeHtml(t)}</span>`).join('');
+    const actors = (v.actors||[]).map(a=>`<span class="tag actor" onclick="event.stopPropagation();filterBy('actor','${escapeHtml(a)}')">🎭 ${escapeHtml(a)}</span>`).join('');
+    html += `<div class="card${editMode?' draggable':''}" data-id="${v.id}" ${editMode?'draggable="true"':''}
+        ondragstart="onDragStart(event,'${v.id}')" ondragend="onDragEnd(event)"
+        ondragover="onDragOver(event,'${v.id}')" ondragleave="onDragLeave(event)" ondrop="onDrop(event,'${v.id}')">
+      <div class="thumb" onclick="openVideo('${escapeHtml(v.url)}')">
+        <div class="drag-handle" title="Glisser pour réorganiser" onclick="event.stopPropagation()">⠿</div>
+        ${thumbHtml}
+        <div class="play-badge"><div class="circle">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div></div>
+      </div>
+      <div class="card-body">
+        <div class="card-title" onclick="openVideo('${escapeHtml(v.url)}')">${escapeHtml(v.title)}</div>
+        <div class="tag-row">${tags}${actors}</div>
+        <div class="card-actions">
+          <button class="mini-btn" onclick="event.stopPropagation();editVideo('${v.id}')">✎ Modifier</button>
+          <button class="mini-btn del" onclick="event.stopPropagation();deleteVideo('${v.id}')">🗑 Supprimer</button>
+        </div>
+      </div>
+    </div>`;
+  });
+  html += '</div>';
+  return html;
+}
+
+function renderPlaylists(){
+  const tagMap = {}, actorMap = {};
+  data.videos.forEach(v=>{
+    (v.tags||[]).forEach(t=>{ (tagMap[t]=tagMap[t]||[]).push(v); });
+    (v.actors||[]).forEach(a=>{ (actorMap[a]=actorMap[a]||[]).push(v); });
+  });
+  const tags = Object.keys(tagMap).sort((a,b)=>a.localeCompare(b));
+  const actors = Object.keys(actorMap).sort((a,b)=>a.localeCompare(b));
+
+  let html = `<div class="section-title">Playlists</div>
+    <div class="section-sub">Tes vidéos regroupées automatiquement par tags et par acteurs</div>`;
+
+  if(tags.length===0 && actors.length===0){
+    html += `<div class="empty"><div class="ico">☰</div>
+      <div style="font-size:18px;font-weight:600;color:var(--txt)">Aucune playlist</div>
+      <div style="margin-top:6px">Ajoute des tags ou des acteurs à tes vidéos pour créer des playlists.</div></div>`;
+    return html;
+  }
+
+  function thumbsOf(list){
+    return list.slice(0,4).map(v=>{const t=v.thumb||autoThumb(v.url);return t?`<img src="${escapeHtml(t)}" alt="">`:'';}).join('');
+  }
+
+  if(tags.length){
+    html += `<div class="pl-group-title"><span class="bar"></span>Par tags</div><div class="pl-grid">`;
+    tags.forEach(t=>{
+      html += `<div class="pl-card" onclick="openPlaylist('tag','${escapeHtml(t)}')">
+        <div class="pl-name">#${escapeHtml(t)}</div>
+        <div class="pl-count">${tagMap[t].length} vidéo(s)</div>
+        <div class="pl-thumbs">${thumbsOf(tagMap[t])}</div></div>`;
+    });
+    html += `</div>`;
+  }
+  if(actors.length){
+    html += `<div class="pl-group-title"><span class="bar"></span>Par acteurs</div><div class="pl-grid">`;
+    actors.forEach(a=>{
+      html += `<div class="pl-card actor" onclick="openPlaylist('actor','${escapeHtml(a)}')">
+        <div class="pl-name">🎭 ${escapeHtml(a)}</div>
+        <div class="pl-count">${actorMap[a].length} vidéo(s)</div>
+        <div class="pl-thumbs">${thumbsOf(actorMap[a])}</div></div>`;
+    });
+    html += `</div>`;
+  }
+  return html;
+}
+
+function renderSites(){
+  let html = `<div class="section-title">Sites de vidéos favoris</div>
+    <div class="section-sub">Accède rapidement à tes plateformes préférées — clic = ouverture dans un nouvel onglet</div>`;
+  if(data.sites.length===0){
+    html += `<div class="empty"><div class="ico">★</div>
+      <div style="font-size:18px;font-weight:600;color:var(--txt)">Aucun site</div>
+      <div style="margin-top:6px">Clique sur + pour ajouter YouTube, Dailymotion…</div></div>`;
+    return html;
+  }
+  html += '<div class="sites-grid">';
+  const colors = ['#ff0000','#0066ff','#7c5cff','#ff4d8d','#00b894','#fdcb6e','#e17055','#0984e3'];
+  data.sites.forEach((s,i)=>{
+    let host=''; try{ host = new URL(s.url).hostname.replace('www.',''); }catch(e){ host=s.url; }
+    const letter = (s.name||'?').trim().charAt(0).toUpperCase();
+    const col = colors[i%colors.length];
+    html += `<div class="site-card" onclick="openVideo('${escapeHtml(s.url)}')">
+      <button class="site-del" onclick="event.stopPropagation();deleteSite('${s.id}')">✕</button>
+      <div class="site-icon" style="background:${col}">${escapeHtml(letter)}</div>
+      <div class="site-name">${escapeHtml(s.name)}</div>
+      <div class="site-url">${escapeHtml(host)}</div></div>`;
+  });
+  html += '</div>';
+  return html;
+}
+
+function starsHtml(n){
+  n=Number(n)||0;
+  let s='';
+  for(let i=1;i<=5;i++) s+=`<span class="star${i<=n?' on':''}">★</span>`;
+  return s;
+}
+function renderEscorts(){
+  let list=data.escorts;
+  if(searchQuery){
+    list=list.filter(e=>[e.name,e.services,e.duration,e.price].join(' ').toLowerCase().includes(searchQuery));
+  }
+  let html=`<div class="section-title">Mes escorts</div>
+    <div class="section-sub">${data.escorts.length} fiche(s) — note, prestations, durée et prix</div>`;
+  if(list.length===0){
+    html+=`<div class="empty"><div class="ico">💋</div>
+      <div style="font-size:18px;font-weight:600;color:var(--txt)">${data.escorts.length===0?'Aucune fiche pour l’instant':'Aucun résultat'}</div>
+      <div style="margin-top:6px">${data.escorts.length===0?'Active le mode édition puis clique sur + pour ajouter une fiche.':'Essaie un autre terme.'}</div></div>`;
+    return html;
+  }
+  html+='<div class="grid">';
+  list.forEach(e=>{
+    const photo=e.photo
+      ? `<img src="${escapeHtml(e.photo)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:'Photo indisponible'}))">`
+      : `<div class="ph">Pas de photo</div>`;
+    const services=(e.services||'').trim()
+      ? `<div class="esc-line"><span class="esc-ico">✨</span>${escapeHtml(e.services)}</div>` : '';
+    const duration=(e.duration||'').trim()
+      ? `<div class="esc-line"><span class="esc-ico">⏱</span>${escapeHtml(e.duration)}</div>` : '';
+    const price=(e.price||'').trim()
+      ? `<div class="esc-price">💶 ${escapeHtml(e.price)}</div>` : '';
+    const link=(e.url||'').trim()
+      ? `<button class="mini-btn" onclick="event.stopPropagation();openVideo('${escapeHtml(e.url)}')">🔗 Voir la page</button>` : '';
+    html+=`<div class="card">
+      <div class="thumb"${e.url?` onclick="openVideo('${escapeHtml(e.url)}')"`:''}>${photo}</div>
+      <div class="card-body">
+        <div class="card-title" style="-webkit-line-clamp:1">${escapeHtml(e.name||'Sans nom')}</div>
+        <div class="stars">${starsHtml(e.rating)}</div>
+        ${services}${duration}${price}
+        <div class="card-actions">
+          ${link}
+          <button class="mini-btn" onclick="event.stopPropagation();editEscort('${e.id}')">✎ Modifier</button>
+          <button class="mini-btn del" onclick="event.stopPropagation();deleteEscort('${e.id}')">🗑</button>
+        </div>
+      </div>
+    </div>`;
+  });
+  html+='</div>';
+  return html;
+}
+
+/* =======================  ACTIONS  ======================= */
+function openVideo(url){
+  if(!url) return;
+  if(!/^https?:\/\//i.test(url)) url = 'https://'+url;
+  window.open(url, '_blank', 'noopener');
+}
+/* ---- Glisser-déposer (mode édition seulement) ---- */
+function onDragStart(e,id){
+  if(!editMode){ e.preventDefault(); return; }
+  dragSrcId=id;
+  e.dataTransfer.effectAllowed='move';
+  e.currentTarget.classList.add('dragging');
+}
+function onDragEnd(e){
+  e.currentTarget.classList.remove('dragging');
+  document.querySelectorAll('.card').forEach(c=>c.classList.remove('drop-before','drop-after'));
+  dragSrcId=null;
+}
+function onDragOver(e,id){
+  if(!editMode || dragSrcId===null || id===dragSrcId) return;
+  e.preventDefault();
+  const card=e.currentTarget;
+  const r=card.getBoundingClientRect();
+  const after = (e.clientX - r.left) > r.width/2;
+  card.classList.toggle('drop-after', after);
+  card.classList.toggle('drop-before', !after);
+}
+function onDragLeave(e){ e.currentTarget.classList.remove('drop-before','drop-after'); }
+function onDrop(e,targetId){
+  if(!editMode || dragSrcId===null || targetId===dragSrcId) return;
+  e.preventDefault();
+  const after = e.currentTarget.classList.contains('drop-after');
+  const arr=data.videos;
+  const srcIdx=arr.findIndex(v=>v.id===dragSrcId);
+  const [moved]=arr.splice(srcIdx,1);
+  let tgtIdx=arr.findIndex(v=>v.id===targetId);
+  if(after) tgtIdx++;
+  arr.splice(tgtIdx,0,moved);
+  save(); render(); toast('↔ Ordre mis à jour');
+}
+
+function filterBy(type,value){ activeFilter={type,value}; switchTab('videos'); }
+function clearFilter(){ activeFilter=null; render(); }
+function openPlaylist(type,value){ activeFilter={type,value}; switchTab('videos'); }
+
+/* ---- Listes existantes (tags / acteurs déjà utilisés) ---- */
+function uniqueValues(key){
+  const set=new Set();
+  data.videos.forEach(v=>(v[key]||[]).forEach(x=>set.add(x)));
+  return [...set].sort((a,b)=>a.localeCompare(b));
+}
+function fillExistingSelects(){
+  const fill=(selId,values,label)=>{
+    const sel=document.getElementById(selId);
+    sel.innerHTML=`<option value="">${label}</option>`+
+      values.map(v=>`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+  };
+  fill('v-tags-existing',  uniqueValues('tags'),  '＋ Réutiliser un tag existant…');
+  fill('v-actors-existing',uniqueValues('actors'),'＋ Réutiliser un acteur existant…');
+}
+function addExisting(inputId,sel){
+  const val=sel.value; sel.value='';
+  if(!val) return;
+  const input=document.getElementById(inputId);
+  const current=parseList(input.value);
+  if(current.includes(val)){ toast('Déjà présent'); return; }
+  current.push(val);
+  input.value=current.join(', ');
+}
+
+/* ---- Vidéos CRUD ---- */
+function openVideoModal(){
+  editingVideoId=null;
+  document.getElementById('videoModalTitle').textContent='🎬 Ajouter une vidéo';
+  ['v-url','v-title','v-thumb','v-tags','v-actors'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('thumbPrev').style.display='none';
+  fillExistingSelects();
+  showModal('videoModal');
+}
+function editVideo(id){
+  const v = data.videos.find(x=>x.id===id); if(!v) return;
+  editingVideoId=id;
+  document.getElementById('videoModalTitle').textContent='✎ Modifier la vidéo';
+  document.getElementById('v-url').value=v.url||'';
+  document.getElementById('v-title').value=v.title||'';
+  document.getElementById('v-thumb').value=v.thumb||'';
+  document.getElementById('v-tags').value=(v.tags||[]).join(', ');
+  document.getElementById('v-actors').value=(v.actors||[]).join(', ');
+  fillExistingSelects();
+  previewThumb();
+  showModal('videoModal');
+}
+function previewThumb(){
+  const url=document.getElementById('v-thumb').value.trim() || autoThumb(document.getElementById('v-url').value.trim());
+  const img=document.getElementById('thumbPrev');
+  if(url){ img.src=url; img.style.display='block'; img.onerror=()=>img.style.display='none'; }
+  else img.style.display='none';
+}
+function saveVideo(){
+  const url=document.getElementById('v-url').value.trim();
+  const title=document.getElementById('v-title').value.trim();
+  if(!url || !title){ toast('⚠ Lien et titre obligatoires'); return; }
+  const obj={
+    url, title,
+    thumb:document.getElementById('v-thumb').value.trim(),
+    tags:parseList(document.getElementById('v-tags').value),
+    actors:parseList(document.getElementById('v-actors').value)
+  };
+  if(editingVideoId){
+    const v=data.videos.find(x=>x.id===editingVideoId); Object.assign(v,obj); toast('✓ Vidéo modifiée');
+  }else{
+    data.videos.unshift({id:uid(),...obj}); toast('✓ Vidéo ajoutée');
+  }
+  save(); closeModal('videoModal'); render();
+}
+function deleteVideo(id){
+  const v=data.videos.find(x=>x.id===id);
+  if(!confirm(`Supprimer « ${v?v.title:''} » ?`)) return;
+  data.videos=data.videos.filter(x=>x.id!==id);
+  save(); render(); toast('🗑 Vidéo supprimée');
+}
+
+/* ---- Sites CRUD ---- */
+function openSiteModal(){
+  document.getElementById('s-name').value='';
+  document.getElementById('s-url').value='';
+  showModal('siteModal');
+}
+function saveSite(){
+  const name=document.getElementById('s-name').value.trim();
+  let url=document.getElementById('s-url').value.trim();
+  if(!name||!url){ toast('⚠ Nom et URL obligatoires'); return; }
+  if(!/^https?:\/\//i.test(url)) url='https://'+url;
+  data.sites.push({id:uid(),name,url});
+  save(); closeModal('siteModal'); render(); toast('✓ Site ajouté');
+}
+function deleteSite(id){
+  data.sites=data.sites.filter(x=>x.id!==id);
+  save(); render(); toast('🗑 Site supprimé');
+}
+
+/* ---- Escorts CRUD ---- */
+let escRating=0, editingEscortId=null;
+function setEscRating(n){
+  escRating=(escRating===n)?0:n;   // re-cliquer la même étoile remet à 0
+  document.querySelectorAll('#escStars .star').forEach((s,i)=>s.classList.toggle('on', i<escRating));
+}
+function openEscortModal(){
+  editingEscortId=null;
+  ['e-name','e-url','e-photo','e-services','e-duration','e-price'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('escModalTitle').textContent='💋 Ajouter une escort';
+  escRating=0; setEscRating(0);
+  document.getElementById('escPhotoPrev').style.display='none';
+  showModal('escortModal');
+}
+function editEscort(id){
+  const e=data.escorts.find(x=>x.id===id); if(!e) return;
+  editingEscortId=id;
+  document.getElementById('escModalTitle').textContent='✎ Modifier la fiche';
+  document.getElementById('e-name').value=e.name||'';
+  document.getElementById('e-url').value=e.url||'';
+  document.getElementById('e-photo').value=e.photo||'';
+  document.getElementById('e-services').value=e.services||'';
+  document.getElementById('e-duration').value=e.duration||'';
+  document.getElementById('e-price').value=e.price||'';
+  escRating=Number(e.rating)||0;
+  document.querySelectorAll('#escStars .star').forEach((s,i)=>s.classList.toggle('on', i<escRating));
+  previewEscPhoto();
+  showModal('escortModal');
+}
+function previewEscPhoto(){
+  const url=document.getElementById('e-photo').value.trim();
+  const img=document.getElementById('escPhotoPrev');
+  if(url){ img.src=url; img.style.display='block'; img.onerror=()=>img.style.display='none'; }
+  else img.style.display='none';
+}
+function saveEscort(){
+  const name=document.getElementById('e-name').value.trim();
+  if(!name){ toast('⚠ Le nom / pseudo est obligatoire'); return; }
+  const obj={
+    name,
+    url:document.getElementById('e-url').value.trim(),
+    photo:document.getElementById('e-photo').value.trim(),
+    rating:escRating,
+    services:document.getElementById('e-services').value.trim(),
+    duration:document.getElementById('e-duration').value.trim(),
+    price:document.getElementById('e-price').value.trim()
+  };
+  if(editingEscortId){
+    Object.assign(data.escorts.find(x=>x.id===editingEscortId),obj); toast('✓ Fiche modifiée');
+  }else{
+    data.escorts.unshift({id:uid(),...obj}); toast('✓ Fiche ajoutée');
+  }
+  save(); closeModal('escortModal'); render();
+}
+function deleteEscort(id){
+  const e=data.escorts.find(x=>x.id===id);
+  if(!confirm(`Supprimer la fiche « ${e?e.name:''} » ?`)) return;
+  data.escorts=data.escorts.filter(x=>x.id!==id);
+  save(); render(); toast('🗑 Fiche supprimée');
+}
+
+/* ---- Modal helpers ---- */
+function showModal(id){ document.getElementById(id).classList.add('show'); }
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{ if(e.target===o) o.classList.remove('show'); }));
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('.overlay').forEach(o=>o.classList.remove('show')); });
+
+/* =======================  EXPORT / IMPORT JSON  ======================= */
+function exportJSON(){
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  const d=new Date(), p=n=>String(n).padStart(2,'0');
+  const stamp=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}h${p(d.getMinutes())}m${p(d.getSeconds())}s`;
+  a.download=`matube-sauvegarde_${stamp}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+  toast('⬇ Sauvegarde téléchargée');
+}
+function importJSON(ev){
+  const file=ev.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const d=JSON.parse(reader.result);
+      data={ videos:d.videos||[], escorts:d.escorts||[], sites:d.sites||[] };
+      save(); render(); toast('⬆ Sauvegarde importée');
+    }catch(e){ toast('⚠ Fichier JSON invalide'); }
+  };
+  reader.readAsText(file);
+  ev.target.value='';
+}
+
+/* =======================  INIT  ======================= */
+document.getElementById('fab').style.display = 'none';  // mode lecture au démarrage
+render();
+</script>
+</body>
+</html>
